@@ -37,7 +37,7 @@ DSC_AMCNet_Deployment\
 | `DSC_AMCNet_Deployment.sct` | 同上 | 分散加载文件（默认分配，无特殊段） |
 | `app_main.c` / `app_inference_main.c` | 与部署工程 `Src/main.c`、`Src/inference_main.c` 逐字一致 | uvprojx 按 `../Src`、`../Inc`、`../Drivers`、`../Middlewares/ST/AI` 相对路径引用，从仓库重建时需把这些文件放回部署工程对应位置 |
 
-`DSC_AMCNet_Deployment.ioc` 已从旧的 192 MHz（PLL1 DIVM1=4 / DIVN1=12，VCO 输入 16 MHz）改为与 `main.c` 一致的 550 MHz（DIVM1=8 / DIVN1=68，VCO 输入 8 MHz；HCLK 275 MHz、APB 137.5 MHz）。注意 `.ioc` 没有 VOS0 / FLASH_LATENCY 条目，重新 Generate 后仍必须按 §2 恢复 `main.c` 里的补丁。
+550 MHz 配置保存在 `stm32_deployment/custom_engine/DSC_AMCNet_Deployment.ioc`。若本地部署工程仍使用旧的 192 MHz 配置，先对比两份 `.ioc`，将快照里的 RCC 参数同步到本地工程，保留本地的其他配置。运行 `python stm32_deployment/tools/check_clock_config.py --deployment` 检查实际工程的 `.ioc` 和 `Src/main.c`。一键验收也会在编译和烧录前执行这项检查。重新 Generate 后，按 §2 恢复 `main.c` 中的 VOS0、Flash 等补丁，再检查一次。
 
 **CubeMX 重新生成后必查清单**（也可直接跑 `python stm32_deployment/tools/check_clock_config.py`，失败会指回本节）：
 

@@ -101,6 +101,14 @@ foreach ($p in @($UV4, $Proj, $VenvPy)) { if (-not (Test-Path $p)) { $missing +=
 
 Stage "preflight" ($missing.Count -eq 0) ("HEAD=" + $commit + " port=" + $Port + $(if ($missing) { " MISSING: " + ($missing -join ",") } else { "" }))
 
+if ($missing.Count -ne 0) { exit 1 }
+
+$clock = Invoke-Logged $VenvPy @((Join-Path $Tools "check_clock_config.py"), "--deployment") (Join-Path $Ev "clock_config.log")
+Stage "clock_config" ($clock.code -eq 0) "Local .ioc and main.c (see clock_config.log)"
+if ($clock.code -ne 0) {
+    Write-Host $clock.text
+    exit 1
+}
 
 
 # --------------------------------------------------------------- host parity

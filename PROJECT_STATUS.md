@@ -16,7 +16,7 @@
 | PTQ 量化 | ✅ 完成 | `quantization/outputs/dscamcnet_int8.onnx` | **INT8 89.36%**，比 FP32 掉 0.37 pp |
 | 后端兼容性校验 | ✅ 通过 | `validate_backend.py` 输出 | signed int8 / IR 7 / opset 13 / QDQ 68 节点 |
 | ST Edge AI 转换 | ✅ 完成 | `stm32_deployment/X-CUBE-AI/*.c/.h` | 权重 5,804 B；仓库内为 balanced 版（激活 4,488 B），板端实跑 time 版（激活 7,488 B），MACC 163,615 |
-| CubeMX 工程 + Keil 编译 | ✅ 完成 | `DSC_AMCNet_Deployment/`（工作区内，生成物，未纳入版本库） | Keil AC6 6.7，0 error / 23 warning（全量构建；evidence/build.log 为增量空构建，见 §11） |
+| CubeMX 工程 + Keil 编译 | ✅ 完成 | `DSC_AMCNet_Deployment/`（工作区内，生成物，未纳入版本库） | Keil AC6 6.7，现存 `evidence/build.log` 记录 0 error / 481 warning |
 | X-CUBE-AI 运行时上板 | ✅ 完成 | `firmware_DSC_AMCNet_INT8.hex`（部署工程内） | 1.827–1.843 ms；其数值与 onnxruntime 不符，仅作对照基线 |
 | 自研 SMLAD 引擎上板 | ✅ 完成 | 同上（当前固件） | **0.895 / 0.904 ms**（全零 / 真实窗口；2026-10-30 C1 优化后） |
 | 精度验收（44k 回放） | ✅ 完成 | `stm32_deployment/results/p5_accuracy_44k.json` | 板端 59.20% vs 参考 59.21%，逐位一致 98.80% |

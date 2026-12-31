@@ -5,15 +5,16 @@ Sanity-check that the CubeMX project file (``.ioc``) and the hand-maintained
 ``main`` source agree on the clock tree, and warn about the two settings that
 CubeMX does **not** store in the .ioc for this project.
 
-Background (2026-10-30): the ``.ioc`` only contains the RCC/PLL parameters
-(HSI 64 MHz -> PLL1 M=8 / N=68 / P=1 => 544 MHz, HPRE /2, APB /2).  The
+The ``.ioc`` contains the RCC/PLL parameters
+(HSI 64 MHz -> PLL1 M=8 / N=68 + 6144/8192 / P=1 => 550 MHz, HPRE /2, APB /2). The
 voltage scaling (VOS0), the LDO supply selection and the Flash wait states
-(FLASH_LATENCY_3) live only in the generated ``main.c``; a naive CubeMX
+(FLASH_LATENCY_4) live only in the application source; a naive CubeMX
 "Generate Code" would fall back to defaults unless they are re-checked by
 hand.  This script makes that checklist mechanical.
 
 Usage:
     python stm32_deployment/tools/check_clock_config.py
+    python stm32_deployment/tools/check_clock_config.py --deployment
     python stm32_deployment/tools/check_clock_config.py --ioc <path> --main <path>
 """
 
@@ -27,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_IOC = ROOT / "stm32_deployment/custom_engine/DSC_AMCNet_Deployment.ioc"
 DEFAULT_MAIN = ROOT / "stm32_deployment/custom_engine/app_main.c"
+DEPLOYMENT = ROOT / "DSC_AMCNet_Deployment"
 
 def div_of(value: str, prefix: str) -> int:
     """``RCC_APB3_DIV2`` / ``RCC_HCLK_DIV2`` -> 2; returns 0 if it does not match."""
@@ -50,11 +52,13 @@ def parse_ioc(path: Path) -> dict[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ioc", default=str(DEFAULT_IOC))
-    ap.add_argument("--main", default=str(DEFAULT_MAIN))
+    ap.add_argument("--deployment", action="store_true", help="check the local CubeMX/Keil project")
+    ap.add_argument("--ioc", type=Path)
+    ap.add_argument("--main", type=Path)
     args = ap.parse_args()
 
-    ioc_path, main_path = Path(args.ioc), Path(args.main)
+    ioc_path = args.ioc or (DEPLOYMENT / DEFAULT_IOC.name if args.deployment else DEFAULT_IOC)
+    main_path = args.main or (DEPLOYMENT / "Src/main.c" if args.deployment else DEFAULT_MAIN)
     ok = True
     fails: list[str] = []
 
@@ -70,8 +74,8 @@ def main() -> int:
         print(f"ioc not found: {ioc_path}")
         return 2
     ioc = parse_ioc(ioc_path)
-    print(f"ioc : {ioc_path.relative_to(ROOT)}")
-    print(f"main: {main_path.relative_to(ROOT) if main_path.exists() else '(missing)'}")
+    print(f"ioc : {ioc_path}")
+    print(f"main: {main_path}")
     print()
 
     # --- PLL ------------------------------------------------------------
@@ -115,6 +119,9 @@ def main() -> int:
     print()
     print("settings not stored in the .ioc (CubeMX regenerates defaults) -- verified in main source:")
     main_txt = main_path.read_text(encoding="utf-8", errors="replace") if main_path.exists() else ""
+    for field, expected in (("PLLM", m), ("PLLN", n), ("PLLP", p), ("PLLFRACN", fracn)):
+        match = re.search(rf"\.PLL\.{field}\s*=\s*(\d+)\s*;", main_txt)
+        check(f"main.c: {field} matches .ioc", match is not None and int(match[1]) == expected)
     check("main.c: PWR_LDO_SUPPLY", "PWR_LDO_SUPPLY" in main_txt)
     check("main.c: PWR_REGULATOR_VOLTAGE_SCALE0 (VOS0)", "PWR_REGULATOR_VOLTAGE_SCALE0" in main_txt)
     check("main.c: VOSRDY wait loop", "PWR_FLAG_VOSRDY" in main_txt)
