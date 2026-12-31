@@ -82,6 +82,7 @@ stedgeai generate --target stm32h7 --name network ^
 - 从 CubeMX 6.18.1 的安装目录运行 `STM32CubeMX.exe -q <脚本路径>`。脚本依次执行 `config load <隔离目录中的 .ioc>`、`project generate <隔离目录>` 和 `exit`。生成日志返回 `OK`，STM32Cube H7 软件包为 V1.13.0。
 - 保留新生成的 HAL/CMSIS 驱动，将 `custom_engine/` 的应用源码、头文件、启动文件、散装载文件和 Keil 工程按 §1 放回对应位置，并补齐本地已有的 `Middlewares/ST/AI/`。对隔离工程运行时钟检查后，用 Keil AC6 6.7 执行全量重编译（`UV4.exe -r`）。
 - 全量重编译结果为 **0 错误、481 条警告**，Code 60,844 B、RO 16,236 B、RW 8,452 B、ZI 39,972 B。生成 HEX 的 SHA-256 为 `4a030dd2b187329db6b5c35fcfbf19ec1083dd35d537399076f16bca8b9346de`，与此前部署工程的 HEX 一致。
+- 移除外接调试下载器后，通过 Nucleo 板载 ST-LINK 烧录上述构建，Keil 报告 `Verify OK`。启动日志确认 550 MHz，DWT 各跑 1,000 次得到全零 0.895 ms、真实窗 0.904 ms。Golden 22/22 通过，300 窗回放 argmax 300/300 一致，UART 流式 20/20 窗，计算均值 916.6 µs、往返 7.4 ms。
 
 ### Keil 命令
 
